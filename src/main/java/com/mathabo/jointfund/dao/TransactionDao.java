@@ -51,6 +51,24 @@ public final class TransactionDao {
         }
     }
 
+    public void updateCurrentHash(Connection connection, long transactionId, String currentHash)
+            throws SQLException {
+        String sql = """
+                UPDATE transactions
+                SET current_hash = ?
+                WHERE tx_id = ? AND current_hash = ''
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, currentHash);
+            statement.setLong(2, transactionId);
+
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Could not complete the new transaction's hash.");
+            }
+        }
+    }
+
     public List<Transaction> findByGroup(Connection connection, long groupId) throws SQLException {
         String sql = """
                 SELECT tx_id, group_id, member_id, tx_type, amount, tx_date, previous_hash, current_hash

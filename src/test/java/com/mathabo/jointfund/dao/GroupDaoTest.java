@@ -32,6 +32,8 @@ class GroupDaoTest {
             assertEquals(1, groups.size());
             assertEquals(new BigDecimal("250.00"), groups.get(0).getContributionAmount());
             assertEquals(new BigDecimal("10.00"), groups.get(0).getPenaltyRate());
+            assertEquals("Saturday Savings",
+                    groupDao.findGroupById(connection, group.getGroupId()).orElseThrow().getGroupName());
             assertEquals("Thandi", members.get(0).getMemberName());
             assertEquals("Thabo", members.get(1).getMemberName());
 

@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import com.mathabo.jointfund.model.Member;
 import com.mathabo.jointfund.model.SavingsGroup;
@@ -62,16 +63,31 @@ public final class GroupDao {
         try (Statement statement = connection.createStatement();
              ResultSet results = statement.executeQuery(sql)) {
             while (results.next()) {
-                groups.add(new SavingsGroup(
-                        results.getLong("group_id"),
-                        results.getString("group_name"),
-                        readAmount(results, "contribution_amount"),
-                        results.getString("penalty_type"),
-                        readAmount(results, "penalty_rate")));
+                groups.add(readGroup(results));
             }
         }
 
         return groups;
+    }
+
+    public Optional<SavingsGroup> findGroupById(Connection connection, long groupId) throws SQLException {
+        String sql = """
+                SELECT group_id, group_name, contribution_amount, penalty_type, penalty_rate
+                FROM savings_groups
+                WHERE group_id = ?
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, groupId);
+
+            try (ResultSet results = statement.executeQuery()) {
+                if (!results.next()) {
+                    return Optional.empty();
+                }
+
+                return Optional.of(readGroup(results));
+            }
+        }
     }
 
     public List<Member> findMembersByGroup(Connection connection, long groupId) throws SQLException {
@@ -121,6 +137,15 @@ public final class GroupDao {
             }
             return generatedKeys.getLong(1);
         }
+    }
+
+    private static SavingsGroup readGroup(ResultSet results) throws SQLException {
+        return new SavingsGroup(
+                results.getLong("group_id"),
+                results.getString("group_name"),
+                readAmount(results, "contribution_amount"),
+                results.getString("penalty_type"),
+                readAmount(results, "penalty_rate"));
     }
 
     private static BigDecimal readAmount(ResultSet results, String columnName) throws SQLException {
