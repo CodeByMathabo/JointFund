@@ -67,7 +67,8 @@ h3 {
 .action-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 16px;
+    column-gap: 24px;
+    row-gap: 16px;
     align-items: end;
 }
 
@@ -77,6 +78,7 @@ h3 {
 
 label {
     display: grid;
+    min-width: 0;
     gap: 6px;
     font-size: 0.9rem;
     font-weight: bold;
@@ -85,6 +87,8 @@ label {
 input,
 select,
 button {
+    width: 100%;
+    min-width: 0;
     min-height: 40px;
     padding: 8px 10px;
     border: 1px solid #b9c9bf;
