@@ -1,4 +1,4 @@
-package com.mathabo.jointfund;
+package com.mathabo.jointfund.dao;
 
 import java.sql.Connection;
 import java.sql.DriverManager;

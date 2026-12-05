@@ -1,4 +1,4 @@
-package com.mathabo.jointfund;
+package com.mathabo.jointfund.dao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -20,7 +20,7 @@ class DatabaseSchemaTest {
             DatabaseSchema.initialize(connection);
 
             long groupId = insertGroup(connection, "Saturday Savings", "250.00", "FLAT", "10.00");
-            long memberId = insertMember(connection, groupId, "Amina", 1);
+            long memberId = insertMember(connection, groupId, "Thabo", 1);
             insertTransaction(connection, groupId, memberId, "DEPOSIT", "250.00",
                     "2026-12-05T11:00:00", "0".repeat(64), "a".repeat(64));
 

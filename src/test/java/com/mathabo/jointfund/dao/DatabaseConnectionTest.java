@@ -1,4 +1,4 @@
-package com.mathabo.jointfund;
+package com.mathabo.jointfund.dao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
