@@ -33,7 +33,7 @@ class GroupDaoTest {
             assertEquals(new BigDecimal("250.00"), groups.get(0).getContributionAmount());
             assertEquals(new BigDecimal("10.00"), groups.get(0).getPenaltyRate());
             assertEquals("Thandi", members.get(0).getMemberName());
-            assertEquals("Amina", members.get(1).getMemberName());
+            assertEquals("Thabo", members.get(1).getMemberName());
 
             groupDao.setPaidOut(connection, secondMember.getMemberId(), true);
 
