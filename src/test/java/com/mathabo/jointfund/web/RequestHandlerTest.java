@@ -126,6 +126,13 @@ class RequestHandlerTest {
         assertTrue(page.body().contains("PENALTY"));
         assertTrue(page.body().contains("PAYOUT"));
         assertTrue(page.body().contains("Paid out"));
+        assertTrue(page.body().contains("action=\"/cycle\""));
+
+        assertEquals(303, postForm("/cycle", "groupId=" + newGroup.getGroupId()).statusCode());
+        HttpResponse<String> nextCyclePage = httpClient.send(
+                HttpRequest.newBuilder(baseUri.resolve("/")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertTrue(nextCyclePage.body().contains("Waiting"));
     }
 
     @Test

@@ -125,8 +125,13 @@ public final class HtmlView {
                 .append("</p>");
 
         appendMembers(page, groupId, members);
-        appendMemberForm(page, groupId);
-        if (!members.isEmpty()) {
+        boolean cycleComplete = allMembersPaidOut(members);
+        if (!hasMemberReceivedPayout(members)) {
+            appendMemberForm(page, groupId);
+        }
+        if (cycleComplete) {
+            appendNextCycleForm(page, groupId);
+        } else if (!members.isEmpty()) {
             appendTransactionForms(page, groupId, members);
         }
         appendTransactions(page, transactions, members);
@@ -150,6 +155,20 @@ public final class HtmlView {
                     .append("</td></tr>");
         }
         page.append("</tbody></table></div>");
+    }
+
+    private static void appendNextCycleForm(StringBuilder page, long groupId) {
+        page.append("""
+                <div class="cycle-action">
+                    <p>Every member has received a payout.</p>
+                    <form action="/cycle" method="post">
+                """)
+                .append(hiddenGroupId(groupId))
+                .append("""
+                            <button type="submit">Start next cycle</button>
+                        </form>
+                    </div>
+                    """);
     }
 
     private static void appendMemberForm(StringBuilder page, long groupId) {
@@ -238,6 +257,28 @@ public final class HtmlView {
             }
         }
         return "Unknown member";
+    }
+
+    private static boolean hasMemberReceivedPayout(List<Member> members) {
+        for (Member member : members) {
+            if (member.hasBeenPaidOut()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean allMembersPaidOut(List<Member> members) {
+        if (members.isEmpty()) {
+            return false;
+        }
+
+        for (Member member : members) {
+            if (!member.hasBeenPaidOut()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String formatMoney(BigDecimal amount) {

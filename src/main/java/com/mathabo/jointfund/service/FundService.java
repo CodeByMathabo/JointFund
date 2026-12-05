@@ -67,7 +67,11 @@ public final class FundService {
 
         try (Connection connection = databaseConnection.open()) {
             requireGroup(connection, groupId);
-            for (Member member : groupDao.findMembersByGroup(connection, groupId)) {
+            List<Member> members = groupDao.findMembersByGroup(connection, groupId);
+            for (Member member : members) {
+                if (member.hasBeenPaidOut()) {
+                    throw new IllegalStateException("Finish the current payout cycle before adding a member.");
+                }
                 if (member.getTurnOrder() == turnOrder) {
                     throw new IllegalArgumentException("That payout order is already in use.");
                 }
@@ -115,6 +119,7 @@ public final class FundService {
 
                 requireMemberBelongsToGroup(connection, groupId, memberId);
                 List<Transaction> transactions = findVerifiedTransactions(connection, groupId);
+                requireOpenCycle(connection, groupId);
                 Transaction deposit = appendTransaction(connection, transactions, groupId, memberId,
                         Transaction.TransactionType.DEPOSIT, amount);
                 connection.commit();
@@ -135,6 +140,7 @@ public final class FundService {
                 requirePositiveContribution(group);
                 requireMemberBelongsToGroup(connection, groupId, memberId);
                 List<Transaction> transactions = findVerifiedTransactions(connection, groupId);
+                requireOpenCycle(connection, groupId);
 
                 PenaltyRule penaltyRule = createPenaltyRule(group.getPenaltyType());
                 BigDecimal penaltyAmount = penaltyRule.calculatePenalty(
@@ -169,6 +175,36 @@ public final class FundService {
                 groupDao.setPaidOut(connection, nextMember.getMemberId(), true);
                 connection.commit();
                 return payout;
+            } catch (SQLException | RuntimeException exception) {
+                rollback(connection, exception);
+                throw exception;
+            }
+        }
+    }
+
+    public void startNextCycle(long groupId) throws SQLException {
+        try (Connection connection = databaseConnection.open()) {
+            connection.setAutoCommit(false);
+
+            try {
+                requireGroup(connection, groupId);
+                findVerifiedTransactions(connection, groupId);
+                List<Member> members = groupDao.findMembersByGroup(connection, groupId);
+                if (members.isEmpty()) {
+                    throw new CycleNotCompleteException();
+                }
+
+                for (Member member : members) {
+                    if (!member.hasBeenPaidOut()) {
+                        throw new CycleNotCompleteException();
+                    }
+                }
+
+                for (Member member : members) {
+                    groupDao.setPaidOut(connection, member.getMemberId(), false);
+                }
+
+                connection.commit();
             } catch (SQLException | RuntimeException exception) {
                 rollback(connection, exception);
                 throw exception;
@@ -247,6 +283,21 @@ public final class FundService {
         }
 
         throw new NoEligibleMemberException();
+    }
+
+    private void requireOpenCycle(Connection connection, long groupId) throws SQLException {
+        List<Member> members = groupDao.findMembersByGroup(connection, groupId);
+        if (members.isEmpty()) {
+            return;
+        }
+
+        for (Member member : members) {
+            if (!member.hasBeenPaidOut()) {
+                return;
+            }
+        }
+
+        throw new CycleCompleteException();
     }
 
     private static PenaltyRule createPenaltyRule(String penaltyType) {

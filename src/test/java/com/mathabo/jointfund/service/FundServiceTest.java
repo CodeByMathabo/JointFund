@@ -156,6 +156,37 @@ class FundServiceTest {
     }
 
     @Test
+    void preventsChangingTheMemberOrderAfterPayoutsBegin() throws SQLException {
+        fundService.recordDeposit(group.getGroupId(), firstMember.getMemberId(), new BigDecimal("250.00"));
+        fundService.payNextMember(group.getGroupId());
+
+        assertThrows(IllegalStateException.class, () ->
+                fundService.addMember(group.getGroupId(), "Amina", 3));
+    }
+
+    @Test
+    void startsAnotherCycleOnlyAfterEveryMemberHasBeenPaid() throws SQLException {
+        assertThrows(CycleNotCompleteException.class, () ->
+                fundService.startNextCycle(group.getGroupId()));
+
+        fundService.recordDeposit(group.getGroupId(), firstMember.getMemberId(), new BigDecimal("250.00"));
+        fundService.payNextMember(group.getGroupId());
+        fundService.recordDeposit(group.getGroupId(), secondMember.getMemberId(), new BigDecimal("250.00"));
+        fundService.payNextMember(group.getGroupId());
+        assertThrows(CycleCompleteException.class, () ->
+                fundService.recordDeposit(group.getGroupId(), firstMember.getMemberId(),
+                        new BigDecimal("250.00")));
+        fundService.startNextCycle(group.getGroupId());
+
+        assertFalse(findMembers().get(0).hasBeenPaidOut());
+        assertFalse(findMembers().get(1).hasBeenPaidOut());
+
+        fundService.recordDeposit(group.getGroupId(), firstMember.getMemberId(), new BigDecimal("250.00"));
+        Transaction nextCyclePayout = fundService.payNextMember(group.getGroupId());
+        assertEquals(firstMember.getMemberId(), nextCyclePayout.getMemberId());
+    }
+
+    @Test
     void rollsBackPayoutWhenMemberStatusCannotBeUpdated() throws SQLException {
         fundService.recordDeposit(group.getGroupId(), firstMember.getMemberId(), new BigDecimal("250.00"));
 

@@ -101,6 +101,7 @@ public final class RequestHandler implements HttpHandler {
             case "/deposit" -> recordDeposit(form);
             case "/penalty" -> recordPenalty(form);
             case "/payout" -> payNextMember(form);
+            case "/cycle" -> startNextCycle(form);
             default -> null;
         };
 
@@ -144,6 +145,11 @@ public final class RequestHandler implements HttpHandler {
     private String payNextMember(Map<String, String> form) throws SQLException {
         fundService.payNextMember(requiredLong(form, "groupId"));
         return "Payout recorded.";
+    }
+
+    private String startNextCycle(Map<String, String> form) throws SQLException {
+        fundService.startNextCycle(requiredLong(form, "groupId"));
+        return "Next payout cycle started.";
     }
 
     private static String requiredText(Map<String, String> form, String name) {
