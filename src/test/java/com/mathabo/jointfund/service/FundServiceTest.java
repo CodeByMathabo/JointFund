@@ -85,6 +85,20 @@ class FundServiceTest {
     }
 
     @Test
+    void createsGroupsAndAddsMembersWithValidatedPayoutOrder() throws SQLException {
+        SavingsGroup newGroup = fundService.createGroup("  Weekend Savings  ",
+                new BigDecimal("300.00"), "percent", new BigDecimal("5.00"));
+        Member newMember = fundService.addMember(newGroup.getGroupId(), "  Amina  ", 1);
+
+        assertEquals("Weekend Savings", newGroup.getGroupName());
+        assertEquals("PERCENT", newGroup.getPenaltyType());
+        assertEquals("Amina", newMember.getMemberName());
+        assertThrows(IllegalArgumentException.class, () ->
+                fundService.addMember(newGroup.getGroupId(), "Thabo", 1));
+        assertEquals(2, fundService.getGroups().size());
+    }
+
+    @Test
     void calculatesPercentagePenaltyFromTheConfiguredContribution() throws SQLException {
         SavingsGroup percentageGroup;
         Member member;

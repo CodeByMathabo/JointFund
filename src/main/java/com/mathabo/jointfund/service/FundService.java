@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.OptionalLong;
 
@@ -23,6 +24,78 @@ public final class FundService {
 
     public FundService(DatabaseConnection databaseConnection) {
         this.databaseConnection = Objects.requireNonNull(databaseConnection, "databaseConnection");
+    }
+
+    public SavingsGroup createGroup(String groupName, BigDecimal contributionAmount, String penaltyType,
+                                    BigDecimal penaltyRate) throws SQLException {
+        Objects.requireNonNull(groupName, "groupName");
+        Objects.requireNonNull(contributionAmount, "contributionAmount");
+        Objects.requireNonNull(penaltyType, "penaltyType");
+        Objects.requireNonNull(penaltyRate, "penaltyRate");
+
+        String cleanName = groupName.trim();
+        String cleanPenaltyType = penaltyType.trim().toUpperCase(Locale.ROOT);
+        if (cleanName.isEmpty()) {
+            throw new IllegalArgumentException("A savings group name is required.");
+        }
+        if (contributionAmount.signum() <= 0) {
+            throw new IllegalArgumentException("The contribution amount must be greater than zero.");
+        }
+        if (!cleanPenaltyType.equals("FLAT") && !cleanPenaltyType.equals("PERCENT")) {
+            throw new IllegalArgumentException("Penalty type must be FLAT or PERCENT.");
+        }
+        if (penaltyRate.signum() < 0) {
+            throw new IllegalArgumentException("Penalty rate cannot be negative.");
+        }
+
+        try (Connection connection = databaseConnection.open()) {
+            SavingsGroup group = new SavingsGroup(0, cleanName, contributionAmount,
+                    cleanPenaltyType, penaltyRate);
+            return groupDao.createGroup(connection, group);
+        }
+    }
+
+    public Member addMember(long groupId, String memberName, int turnOrder) throws SQLException {
+        Objects.requireNonNull(memberName, "memberName");
+        String cleanName = memberName.trim();
+        if (cleanName.isEmpty()) {
+            throw new IllegalArgumentException("A member name is required.");
+        }
+        if (turnOrder <= 0) {
+            throw new IllegalArgumentException("Payout order must be greater than zero.");
+        }
+
+        try (Connection connection = databaseConnection.open()) {
+            requireGroup(connection, groupId);
+            for (Member member : groupDao.findMembersByGroup(connection, groupId)) {
+                if (member.getTurnOrder() == turnOrder) {
+                    throw new IllegalArgumentException("That payout order is already in use.");
+                }
+            }
+
+            return groupDao.addMember(connection,
+                    new Member(0, groupId, cleanName, turnOrder, false));
+        }
+    }
+
+    public List<SavingsGroup> getGroups() throws SQLException {
+        try (Connection connection = databaseConnection.open()) {
+            return groupDao.findAllGroups(connection);
+        }
+    }
+
+    public List<Member> getMembersByGroup(long groupId) throws SQLException {
+        try (Connection connection = databaseConnection.open()) {
+            requireGroup(connection, groupId);
+            return groupDao.findMembersByGroup(connection, groupId);
+        }
+    }
+
+    public List<Transaction> getTransactionsByGroup(long groupId) throws SQLException {
+        try (Connection connection = databaseConnection.open()) {
+            requireGroup(connection, groupId);
+            return findVerifiedTransactions(connection, groupId);
+        }
     }
 
     public Transaction recordDeposit(long groupId, long memberId, BigDecimal amount) throws SQLException {
